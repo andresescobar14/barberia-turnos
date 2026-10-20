@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# NÓRDEN Barber Studio
 
-## Getting Started
+Sitio de barbería con Next.js 16.4 y React 19.3. Incluye catálogo de servicios, referencias de estilo filtrables, consejos de cuidado, preguntas frecuentes, solicitudes de reserva en Supabase y un asesor de estilo conectado a OpenAI.
 
-First, run the development server:
+## Ejecutar
 
-```bash
+Requiere Node.js 22.18 o superior (Node.js 24 recomendado).
+
+```powershell
+npm ci
+# Solo si todavía no existe .env.local:
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abre http://localhost:3000. Si ya tienes `.env.local`, conserva las credenciales de Supabase y añade únicamente las variables de OpenAI que falten.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Configuración
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Uso |
+| --- | --- |
+| `OPENAI_API_KEY` | Clave privada de OpenAI. Solo la lee el servidor. |
+| `OPENAI_MODEL` | Modelo del asesor. Por defecto: `gpt-5.6-terra`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | URL pública del proyecto Supabase existente. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave pública anon de Supabase; nunca la clave service role. |
 
-## Learn More
+**[Guía paso a paso de implementación de IA](docs/IMPLEMENTAR-IA.md)**: arquitectura, activación, pruebas, despliegue y solución de errores.
 
-To learn more about Next.js, take a look at the following resources:
+La web puede compilar sin credenciales. Sin OpenAI, el chat informa que aún no está disponible. Sin Supabase, el formulario informa que las reservas online no están disponibles. Ninguno muestra éxitos ficticios.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Personalizar
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `src/lib/catalog.ts`: nombres, precios, descripciones, duraciones orientativas y preguntas frecuentes. El asesor lee el mismo catálogo.
+- `src/app/page.tsx`: secciones, navegación y referencias de estilo.
+- `src/app/globals.css`: paleta azul, diseño adaptable y animaciones con respeto por la preferencia de movimiento reducido.
+- `src/components/booking-form.tsx`: reserva y validación de fechas futuras.
+- `src/components/style-advisor.tsx`: conversación con la IA.
+- `src/app/api/asesor/route.ts`: modelo e instrucciones del asesor.
+- `src/lib/advisor.ts`: validación, consulta al proveedor y límite básico de frecuencia.
 
-## Deploy on Vercel
+Las fotografías son referencias editoriales, no trabajos atribuidos al negocio. Los precios proceden del catálogo anterior y conservan su símbolo `$`; confirma la moneda del negocio antes de publicar. Las duraciones son estimaciones editables. No se inventan reseñas, empleados, ubicación ni horarios.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Reservas
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Se conserva la tabla `turnos` y sus columnas: `nombre`, `telefono`, `servicio`, `fecha`. La fecha se convierte de hora local a ISO UTC. Revisa las políticas RLS existentes para permitir únicamente las operaciones necesarias; la clave anon no debe permitir leer datos de otros clientes.
+
+El formulario guarda una **solicitud**, no comprueba disponibilidad ni bloquea horarios. El estudio debe confirmar el turno. La IA no tiene acceso a la agenda ni a los datos de las reservas.
+
+## Verificación
+
+```powershell
+npm run lint
+npm test
+npm run build
+npm start
+```
+
+Las pruebas de IA usan respuestas simuladas: no hacen llamadas de pago. Prueban entradas inválidas, roles, errores del proveedor, extracción de texto, conversación y límites de frecuencia. La prueba real requiere una clave propia.
+
+## Despliegue en Vercel
+
+Conecta este repositorio, utiliza el comando `npm run build` y añade las cuatro variables en la configuración del proyecto. Guarda los cambios y ejecuta un nuevo despliegue. Las variables públicas de Supabase se incorporan durante la compilación. El repositorio no incluye `.env.local`.
+
+## Fotografías
+
+Archivos locales optimizados desde Unsplash:
+
+- `public/images/barber-hero.jpg`: Chris Knight, https://unsplash.com/photos/-ucnC7PMDqE
+- `public/images/barber-detail.jpg`: Mostafa Meraji, https://unsplash.com/photos/v7DgWdQL_eE
+- `public/images/barber-studio.jpg`: https://images.unsplash.com/photo-1503951914875-452162b0f3f1
+
+## Documentación
+
+- [Next.js](https://nextjs.org/docs)
+- [Responses API y generación de texto](https://developers.openai.com/api/docs/guides/text)
+- [GPT-5.6 Terra](https://developers.openai.com/api/docs/models/gpt-5.6-terra)
