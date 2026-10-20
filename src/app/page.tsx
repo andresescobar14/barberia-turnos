@@ -1,19 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Image from 'next/image';
-import { gsap } from 'gsap';
 import { Brand, Icon } from '@/components/icon';
 import { BookingForm } from '@/components/booking-form';
 import { StyleAdvisor } from '@/components/style-advisor';
+import { ScrollEffects } from '@/components/scroll-effects';
 import { PREGUNTAS, SERVICIOS } from '@/lib/catalog';
 
 const looks = [
-  { title: 'Textura con carácter', category: 'Cortes', image: '/images/barber-hero.jpg', alt: 'Barbero trabajando los contornos de un cabello con textura natural', description: 'Tu textura natural, con intención.', service: 'Corte Ejecutivo', position: '63% center', tag: 'NATURAL / DEFINIDO' },
-  { title: 'El clásico, a tu manera', category: 'Cortes', image: '/images/barber-detail.jpg', alt: 'Trabajo de tijera para dar forma a un corte clásico', description: 'Equilibrio que funciona todos los días.', service: 'Corte Ejecutivo', position: '24% center', tag: 'TIJERA / MOVIMIENTO' },
-  { title: 'Perfil que define', category: 'Barba', image: '/images/barber-studio.jpg', alt: 'Detalle del perfilado de una barba con tijera', description: 'La diferencia está en los contornos.', service: 'Perfilado de Barba', position: '50% center', tag: 'BARBA / PRECISIÓN' },
+  { title: 'Low skin fade', category: 'Fades', image: '/images/low-fade.webp', alt: 'Referencia generada con IA de un low skin fade con degradado bajo y textura natural', description: 'Degradado bajo, contornos limpios y volumen natural. Un equilibrio entre discreción y carácter.', service: 'Corte Ejecutivo', tag: 'DEGRADADO BAJO' },
+  { title: 'Textured crop', category: 'Fades', image: '/images/textured-crop.webp', alt: 'Referencia generada con IA de un textured crop con mid fade y flequillo corto', description: 'Textura mate, flequillo corto y un mid fade definido. Un acabado actual con movimiento.', service: 'Corte Ejecutivo', tag: 'MID FADE + TEXTURA' },
+  { title: 'Curly taper', category: 'Textura', image: '/images/curly-taper.webp', alt: 'Referencia generada con IA de cabello rizado con taper en las sienes y barba corta', description: 'Rizos protagonistas y un taper preciso en sienes y nuca. Tu textura, en su mejor versión.', service: 'Corte Ejecutivo', tag: 'RIZOS + TAPER' },
+  { title: 'Barba esculpida', category: 'Barba', image: '/images/sculpted-beard.webp', alt: 'Referencia generada con IA de una barba corta perfilada con patillas degradadas', description: 'Líneas definidas, proporción y conexión con el corte. Los detalles completan el look.', service: 'Perfilado de Barba', tag: 'DISEÑO + PERFILADO' },
 ];
-const categories = ['Todos', 'Cortes', 'Barba'];
+const categories = ['Todos', 'Fades', 'Textura', 'Barba'];
 const care = [
   { number: '01', title: 'Menos producto.\nMejor acabado.', text: 'Empieza con una pequeña cantidad de producto, repártela en las manos y añade más solo si lo necesitas. Tu cabello debe conservar su movimiento.', tag: 'PEINADO DIARIO', icon: 'spark' as const },
   { number: '02', title: 'Tu barba también\nnecesita una rutina.', text: 'Limpia, seca con suavidad y peina en la dirección de crecimiento. Un producto adecuado a tu tipo de barba ayuda a mantenerla manejable.', tag: 'CUIDADO DE BARBA', icon: 'scissors' as const },
@@ -26,22 +27,6 @@ export default function Home() {
   const [selectedService, setSelectedService] = useState('');
   const root = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!root.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const context = gsap.context(() => {
-      gsap.fromTo('[data-hero]', { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 1, stagger: 0.13, ease: 'power3.out', clearProps: 'all' });
-      gsap.fromTo('.hero-visual', { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 1.4, ease: 'power3.out', clearProps: 'all' });
-    }, root);
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); } });
-    }, { threshold: 0.08 });
-    root.current.querySelectorAll('[data-reveal]').forEach((element) => {
-      if (element.getBoundingClientRect().top > window.innerHeight) element.classList.add('will-reveal');
-      observer.observe(element);
-    });
-    return () => { context.revert(); observer.disconnect(); };
-  }, []);
-
   function book(service?: string) {
     if (service) setSelectedService(service);
     setMenuOpen(false);
@@ -49,6 +34,7 @@ export default function Home() {
   }
 
   return <div ref={root} className="site-root">
+    <ScrollEffects scope={root} refreshKey={category} />
     <a className="skip-link" href="#contenido">Ir al contenido</a>
     <header className="site-header">
       <div className="container header-inner">
@@ -58,7 +44,7 @@ export default function Home() {
           <a href="#asesor" className="nav-ai" onClick={() => setMenuOpen(false)}><Icon name="spark" size={15} />Asesor IA</a>
           <a className="mobile-booking" href="#reservas" onClick={() => setMenuOpen(false)}>Reservar mi visita<Icon name="arrow" size={16} /></a>
         </nav>
-        <div className="header-actions"><button type="button" className="button button-blue header-booking" onClick={() => book()}>Reserva tu visita<Icon name="diagonal" size={17} /></button><button type="button" className="menu-toggle" aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? 'close' : 'menu'} size={25} /></button></div>
+        <div className="header-actions"><button type="button" className="button button-blue header-booking" aria-label="Reserva tu visita" onClick={() => book()}><span className="booking-label">Reserva tu visita</span><span className="booking-label-short">Reservar</span><Icon name="diagonal" size={17} /></button><button type="button" className="menu-toggle" aria-label={menuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={menuOpen} aria-controls="main-nav" onClick={() => setMenuOpen(!menuOpen)}><Icon name={menuOpen ? 'close' : 'menu'} size={25} /></button></div>
       </div>
     </header>
 
@@ -68,14 +54,14 @@ export default function Home() {
           <div className="hero-copy">
             <span className="eyebrow hero-eyebrow" data-hero><span className="small-line" />BARBERÍA CONTEMPORÁNEA</span>
             <h1 id="hero-title" data-hero>Tu estilo.<br />Tu <em>norte.</em><span className="title-star">✳</span></h1>
-            <p className="hero-description" data-hero>Un buen corte cambia cómo te ves.<br />Uno hecho para ti, cómo te sientes.</p>
+            <p className="hero-description" data-hero>Fades impecables. Textura con carácter.<br />Un look que habla por ti.</p>
             <div className="hero-ctas" data-hero><button type="button" className="button button-blue" onClick={() => book()}>Encuentra tu próximo look<Icon name="diagonal" /></button><a className="text-link" href="#servicios">Explora los servicios<Icon name="arrow" size={18} /></a></div>
             <div className="hero-footnote" data-hero><span className="mini-mark"><Icon name="north" size={21} /></span><p>El oficio de siempre.<br /><strong>Una forma distinta de vivirlo.</strong></p></div>
           </div>
           <div className="hero-visual">
-            <div className="hero-photo"><Image src="/images/barber-hero.jpg" alt="Precisión y atención al detalle durante un corte en una barbería" fill sizes="(max-width: 760px) 100vw, 50vw" preload className="hero-image" /><div className="photo-shade" /><span className="photo-corner">THE NÓRDEN WAY</span><div className="photo-caption"><span>BUEN CORTE. BUENA ENERGÍA.</span><p>Menos rutina.<br />Más ritual.</p></div><span className="photo-cross">+</span></div>
-            <div className="hero-seal"><Icon name="scissors" size={26} /><span>HECHO A TU MEDIDA</span></div>
-            <span className="photo-index">01 / EL ARTE ESTÁ EN EL DETALLE</span>
+            <div className="hero-photo"><Image src="/images/low-fade.webp" alt="Imagen editorial generada con IA de un low skin fade con textura y contornos definidos" fill sizes="(max-width: 760px) 100vw, 50vw" preload className="hero-image" /><div className="photo-shade" /><span className="photo-corner"><span className="status-dot" />NÓRDEN / STYLE COLLECTION</span><div className="photo-caption"><span>EL DETALLE HACE EL LOOK</span><p>Clean fade.<br />Gran actitud.</p></div><span className="photo-cross"><Icon name="diagonal" size={25} /></span></div>
+            <div className="hero-floating-tag"><Icon name="scissors" size={20} /><span>Low skin fade<small>PRECISIÓN EN CADA LÍNEA</small></span></div>
+            <span className="photo-index">01 / UNA REFERENCIA PARA TU PRÓXIMO LOOK</span>
           </div>
         </div>
         <div className="container hero-bottom"><span>UNA VERSIÓN MÁS TUYA.</span><a href="#servicios">SIGUE EXPLORANDO<Icon name="arrow" size={16} style={{ transform: 'rotate(90deg)' }} /></a><span>PRECISIÓN / CARÁCTER / CUIDADO</span></div>
@@ -87,7 +73,7 @@ export default function Home() {
         <div className="container">
           <div className="section-heading" data-reveal><div><span className="eyebrow">01 / EL MENÚ DEL ESTUDIO</span><h2 id="services-title">Buenos cortes.<br /><span className="muted-heading">Mejores detalles.</span></h2></div><p>De un retoque a un cambio completo.<br />Elige lo que necesitas. Del resto,<br />nos ocupamos en la silla.</p></div>
           <div className="services-grid">
-            <div className="service-feature" data-reveal><Image src="/images/barber-studio.jpg" alt="Detalle de un perfilado de barba artesanal" fill sizes="(max-width: 760px) 100vw, 35vw" /><div className="photo-shade" /><div className="feature-caption"><span className="eyebrow">EL RITUAL COMPLETO</span><h3>Tu momento.<br />Sin prisas.</h3><button className="round-link" type="button" onClick={() => book('Corte + Barba + Toalla')} aria-label="Elegir Corte más Barba más Toalla"><Icon name="diagonal" size={25} /></button></div></div>
+            <div className="service-feature" data-reveal><Image src="/images/sculpted-beard.webp" alt="Imagen editorial generada con IA de corte pulido y barba perfilada" fill sizes="(max-width: 760px) 100vw, 35vw" /><div className="photo-shade" /><div className="feature-caption"><span className="eyebrow">EL RITUAL COMPLETO</span><h3>Corte a punto.<br />Barba al detalle.</h3><button className="round-link" type="button" onClick={() => book('Corte + Barba + Toalla')} aria-label="Elegir Corte más Barba más Toalla"><Icon name="diagonal" size={25} /></button></div></div>
             <div className="services-list" data-reveal>{SERVICIOS.map((service, index) => <button type="button" className="service-row" key={service.id} onClick={() => book(service.nombre)}><span className="service-number">0{index + 1}</span><span className="service-info"><span className="service-name">{service.nombre}{service.id === 'combo' && <span className="service-tag">EL RITUAL</span>}</span><span className="service-description">{service.descripcion}</span><span className="service-duration">{service.duracion}</span></span><span className="service-price">{service.precio}<Icon name="diagonal" size={20} /></span></button>)}<p className="catalog-note">Duraciones orientativas. Consulta los detalles del servicio antes de tu visita.</p></div>
           </div>
         </div>
@@ -102,9 +88,9 @@ export default function Home() {
 
       <section className="section lookbook-section" id="estilos" aria-labelledby="looks-title">
         <div className="container">
-          <div className="section-heading" data-reveal><div><span className="eyebrow">03 / TU PRÓXIMA REFERENCIA</span><h2 id="looks-title">El estilo no se copia.<br /><span className="muted-heading">Se hace tuyo.</span></h2></div><div className="lookbook-intro"><p>Encuentra una idea. Nosotros te ayudamos<br />a adaptarla a tu cabello.</p><div className="filter-tabs" role="group" aria-label="Filtrar referencias de estilo">{categories.map((item) => <button type="button" aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>{item}<span>{item === 'Todos' ? '03' : item === 'Cortes' ? '02' : '01'}</span></button>)}</div></div></div>
-          <div className="looks-grid">{looks.filter((look) => category === 'Todos' || look.category === category).map((look, index) => <article className="look-card" key={look.title}><div className="look-photo"><Image src={look.image} alt={look.alt} fill sizes="(max-width: 600px) 100vw, (max-width: 960px) 50vw, 33vw" style={{ objectPosition: look.position }} /><span className="look-number">N / 0{index + 1}</span><button type="button" className="look-select" onClick={() => book(look.service)} aria-label={`Elegir ${look.title}`}><Icon name="diagonal" size={23} /></button><span className="look-tag">{look.tag}</span></div><div className="look-info"><h3>{look.title}</h3><p>{look.description}</p></div></article>)}</div>
-          <p className="lookbook-note">Un moodboard de inspiración. Fotografías de referencia; cada resultado se adapta a ti.</p>
+          <div className="section-heading" data-reveal><div><span className="eyebrow">03 / THE STYLE COLLECTION</span><h2 id="looks-title">Encuentra tu look.<br /><span className="muted-heading">Dale tu carácter.</span></h2></div><div className="lookbook-intro"><p>Degradados, textura y líneas definidas.<br />Una referencia para empezar la conversación.</p><div className="filter-tabs" role="group" aria-label="Filtrar referencias de estilo">{categories.map((item) => <button type="button" aria-pressed={category === item} key={item} onClick={() => setCategory(item)}>{item}<span>{String(looks.filter((look) => item === 'Todos' || look.category === item).length).padStart(2, '0')}</span></button>)}</div></div></div>
+          <div className="looks-grid">{looks.filter((look) => category === 'Todos' || look.category === category).map((look) => <article className="look-card" key={look.title}><div className="look-photo"><Image src={look.image} alt={look.alt} fill sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 25vw" /><span className="look-number">N / {String(looks.indexOf(look) + 1).padStart(2, '0')}</span><button type="button" className="look-select" onClick={() => book(look.service)} aria-label={`Elegir ${look.title}`}><Icon name="diagonal" size={23} /></button><span className="look-tag">{look.tag}</span></div><div className="look-info"><h3>{look.title}</h3><p>{look.description}</p><button type="button" className="look-book" onClick={() => book(look.service)}>Quiero este estilo<Icon name="arrow" size={17} /></button></div></article>)}</div>
+          <p className="lookbook-note"><Icon name="spark" size={16} />Imágenes de inspiración generadas con IA. El corte final se adapta a tu cabello y se define con tu barbero.</p>
         </div>
       </section>
 

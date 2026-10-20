@@ -32,13 +32,14 @@ La web puede compilar sin credenciales. Sin OpenAI, el chat informa que aún no 
 
 - `src/lib/catalog.ts`: nombres, precios, descripciones, duraciones orientativas y preguntas frecuentes. El asesor lee el mismo catálogo.
 - `src/app/page.tsx`: secciones, navegación y referencias de estilo.
-- `src/app/globals.css`: paleta azul, diseño adaptable y animaciones con respeto por la preferencia de movimiento reducido.
+- `src/app/globals.css`: paleta azul, párrafos de 18 px en escritorio y 16 px en móvil, tarjetas y diseño adaptable.
+- `src/components/scroll-effects.tsx`: animaciones GSAP ScrollTrigger, parallax y progreso de lectura, con respeto por la preferencia de movimiento reducido.
 - `src/components/booking-form.tsx`: reserva y validación de fechas futuras.
 - `src/components/style-advisor.tsx`: conversación con la IA.
 - `src/app/api/asesor/route.ts`: modelo e instrucciones del asesor.
 - `src/lib/advisor.ts`: validación, consulta al proveedor y límite básico de frecuencia.
 
-Las fotografías son referencias editoriales, no trabajos atribuidos al negocio. Los precios proceden del catálogo anterior y conservan su símbolo `$`; confirma la moneda del negocio antes de publicar. Las duraciones son estimaciones editables. No se inventan reseñas, empleados, ubicación ni horarios.
+Las imágenes de los cortes son referencias editoriales generadas con IA, no trabajos atribuidos al negocio. Consulta [los archivos y prompts de la colección](docs/IMAGENES.md). Los precios proceden del catálogo anterior y conservan su símbolo `$`; confirma la moneda del negocio antes de publicar. Las duraciones son estimaciones editables. No se inventan reseñas, empleados, ubicación ni horarios.
 
 ## Reservas
 
@@ -61,9 +62,11 @@ Las pruebas de IA usan respuestas simuladas: no hacen llamadas de pago. Prueban 
 
 Conecta este repositorio, utiliza el comando `npm run build` y añade las cuatro variables en la configuración del proyecto. Guarda los cambios y ejecuta un nuevo despliegue. Las variables públicas de Supabase se incorporan durante la compilación. El repositorio no incluye `.env.local`.
 
-## Fotografías
+## Imágenes
 
-Archivos locales optimizados desde Unsplash:
+La portada y la galería utilizan la colección propia de referencias en WebP: [archivos y prompts](docs/IMAGENES.md). La tipografía utiliza Manrope y Space Grotesk mediante `next/font`.
+
+Se conservan los archivos anteriores de Unsplash como recursos de archivo; ya no se usan en la página:
 
 - `public/images/barber-hero.jpg`: Chris Knight, https://unsplash.com/photos/-ucnC7PMDqE
 - `public/images/barber-detail.jpg`: Mostafa Meraji, https://unsplash.com/photos/v7DgWdQL_eE
