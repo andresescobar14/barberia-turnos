@@ -1,22 +1,32 @@
-# Colección visual NÓRDEN
+# Colección visual y arquitectura de movimiento — NÓRDEN
 
-Seis fotografías editoriales con estética documental contemporánea en luz natural, diseñadas para armonizar con la identidad azul y blanca de NÓRDEN Barber Studio. Son referencias de estilo y atmósfera del estudio.
+Seis fotografías editoriales con estética documental contemporánea en luz natural, diseñadas para armonizar con la identidad azul marino, azul cobalto, azul hielo y blanco porcelana de NÓRDEN Barber Studio.
 
-## Archivos finales
+## Archivos visuales
 
 | Archivo | Uso en el sitio |
 | --- | --- |
-| `public/images/hero-editorial.webp` | Portada principal: barbero en acción realizando un acabado a tijera y peine con luz natural. |
-| `public/images/ritual-towel.webp` | Menú de servicios: ritual de toalla caliente con vapor suave en el estudio. |
-| `public/images/low-fade.webp` | Lookbook: low skin fade con degradado limpio y textura natural. |
-| `public/images/textured-crop.webp` | Lookbook: textured French crop con mid fade en luz natural. |
-| `public/images/curly-taper.webp` | Lookbook: rizos naturales con taper preciso en sienes y nuca. |
-| `public/images/sculpted-beard.webp` | Lookbook: barba corta perfilada y corte clásico degradado. |
+| `public/images/hero-editorial.webp` | Portada principal y vista previa de Tratamiento Royal VIP. |
+| `public/images/ritual-towel.webp` | Menú de servicios: ritual de toalla caliente y limpieza facial. |
+| `public/images/low-fade.webp` | Lookbook y vista previa de Corte Ejecutivo. |
+| `public/images/textured-crop.webp` | Lookbook: textured French crop con mid fade. |
+| `public/images/curly-taper.webp` | Lookbook: rizos naturales con low taper. |
+| `public/images/sculpted-beard.webp` | Lookbook y vista previa de Perfilado de Barba. |
 
-Todas las imágenes están optimizadas en formato WebP (896 × 1200 px, calidad 88) para un peso combinado aproximado de 638 KB. Next.js genera automáticamente variantes responsivas según el dispositivo.
+Todas las imágenes están optimizadas en formato WebP (896 × 1200 px, calidad 88) con un peso combinado de ~638 KB.
 
-## Animaciones y tipografía
+## Stack de animaciones y tecnologías de diseño
 
-- `src/components/scroll-effects.tsx`: GSAP con ScrollTrigger — entrada enmascarada de portada, revelación por clip-path, barra de progreso superior, línea vertical sincronizada al scroll en *La experiencia*, parallax multicapa y respeto total a `prefers-reduced-motion`.
-- `src/app/layout.tsx`: `Space Grotesk` (titulares arquitectónicos), `Instrument Serif` en cursiva (acentos editoriales), `Manrope` (cuerpo legible) y `Geist Mono` (coordenadas e índices técnicos).
-- `src/app/globals.css`: sistema visual azul marino, azul cobalto, azul hielo y blanco porcelana con marquee infinito, tarjetas reactivas de servicios, acordeón fluido y visor modal de estilos.
+- **GSAP 3.15 (`ScrollTrigger`, `SplitText`, `ScrambleTextPlugin`, `DrawSVGPlugin`, `Flip`, `ScrollToPlugin`)**:
+  - Telón editorial de entrada con trazado `DrawSVG` de la brújula NÓRDEN.
+  - Titular cinético enmascarado con `SplitText` y decodificación de coordenadas con `ScrambleTextPlugin`.
+  - Filtros del Lookbook animados con **GSAP `Flip`**.
+  - Doble cinta marquee reactiva a la velocidad del scroll.
+  - Botones magnéticos (`gsap.quickTo`), inclinación 3D sutil, lente de cursor contextual en escritorio y spotlight radial reactivo al puntero.
+  - Línea de progreso vertical sincronizada al scroll en *La experiencia*, parallax multicapa y navegación suave con `ScrollToPlugin`.
+- **AOS (`aos` + `aos/dist/aos.css`)**:
+  - Entradas direccionales escalonadas en encabezados, menú de servicios, tarjetas de cuidado, preguntas frecuentes y secciones de asesoría/reserva, coordinadas sin conflictos con GSAP y respetando `prefers-reduced-motion`.
+- **UI editorial interactiva**:
+  - Visor lateral de servicios con crossfade dinámico entre fotografías reales según el servicio seleccionado/enfocado.
+  - Lightbox interactivo con navegación anterior/siguiente y soporte de teclado (`←`, `→`, `Esc`).
+  - Dock flotante minimalista con telemetría de progreso de lectura y accesos rápidos.

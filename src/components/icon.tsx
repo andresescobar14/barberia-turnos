@@ -15,6 +15,8 @@ const paths = {
   north: 'm12 3 8 18-8-5-8 5 8-18Zm0 0v13',
   expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
   compass: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.8 6.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z',
+  chevronLeft: 'm15 18-6-6 6-6',
+  chevronRight: 'm9 18 6-6-6-6',
 } as const;
 
 export type IconName = keyof typeof paths;
@@ -53,7 +55,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <span className={`brand${compact ? ' brand-compact' : ''}`}>
       <span className="brand-mark">
-        <Icon name="north" size={compact ? 19 : 25} />
+        <Icon name="north" size={compact ? 19 : 24} />
       </span>
       <span className="brand-type">
         NÓRDEN

@@ -1,7 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
+import { gsap } from 'gsap';
+import { Flip } from 'gsap/Flip';
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
 import { Brand, Icon } from '@/components/icon';
 import { BookingForm } from '@/components/booking-form';
 import { StyleAdvisor } from '@/components/style-advisor';
@@ -76,6 +79,29 @@ const looks: LookItem[] = [
   },
 ];
 
+const serviceImages: Record<string, { src: string; alt: string }> = {
+  corte: {
+    src: '/images/low-fade.webp',
+    alt: 'Acabado de precisión en Corte Ejecutivo con degradado limpio',
+  },
+  barba: {
+    src: '/images/sculpted-beard.webp',
+    alt: 'Perfilado de barba con contornos precisos y patillas integradas',
+  },
+  combo: {
+    src: '/images/ritual-towel.webp',
+    alt: 'Ritual completo de corte, barba y toalla caliente en NÓRDEN',
+  },
+  facial: {
+    src: '/images/ritual-towel.webp',
+    alt: 'Limpieza facial express con toalla caliente en estudio luminoso',
+  },
+  premium: {
+    src: '/images/hero-editorial.webp',
+    alt: 'Tratamiento Royal VIP con atención extendida a tijera y navaja',
+  },
+};
+
 const categories = ['Todos', 'Fades', 'Textura', 'Barba'];
 
 const craftHighlights = [
@@ -129,13 +155,22 @@ const careTips = [
   },
 ];
 
-const marqueeItems = [
+const marqueeTop = [
   'BUEN ESTILO',
   'PRECISIÓN EN CADA LÍNEA',
   'SIN COMPLICACIONES',
   'RITUAL CONTEMPORÁNEO',
   'SIEMPRE TÚ',
   'SIEMPRE NÓRDEN',
+];
+
+const marqueeBottom = [
+  'LOW SKIN FADE',
+  'TEXTURED CROP',
+  'TOALLA CALIENTE',
+  'PERFILADO A NAVAJA',
+  'ASESORÍA CON IA',
+  'DISEÑO NÓRDICO',
 ];
 
 const navLinks = [
@@ -154,9 +189,14 @@ export default function Home() {
   const [selectedLook, setSelectedLook] = useState<LookItem | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const root = useRef<HTMLDivElement>(null);
+  const looksGridRef = useRef<HTMLDivElement>(null);
+  const flipStateRef = useRef<Flip.FlipState | null>(null);
 
   const featuredService = SERVICIOS[hoveredServiceIndex] ?? SERVICIOS[2];
-  const filteredLooks = looks.filter((look) => category === 'Todos' || look.category === category);
+
+  useEffect(() => {
+    gsap.registerPlugin(Flip, ScrollToPlugin);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
@@ -186,10 +226,52 @@ export default function Home() {
     return () => observer.disconnect();
   }, []);
 
+  // GSAP Flip smooth reflow after lookbook filter changes (all 4 cards stay mounted for zero flicker)
+  useLayoutEffect(() => {
+    if (!flipStateRef.current) return;
+    const state = flipStateRef.current;
+    flipStateRef.current = null;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    Flip.from(state, {
+      duration: 0.55,
+      ease: 'power3.out',
+      stagger: 0.04,
+      simple: true,
+      onEnter: (elements) =>
+        gsap.fromTo(
+          elements,
+          { opacity: 0, scale: 0.95, y: 18 },
+          {
+            opacity: 1,
+            scale: 1,
+            y: 0,
+            duration: 0.45,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+          }
+        ),
+    });
+  }, [category]);
+
   useEffect(() => {
     if (!selectedLook) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setSelectedLook(null);
+      if (event.key === 'Escape') {
+        setSelectedLook(null);
+      } else if (event.key === 'ArrowRight') {
+        setSelectedLook((prev) => {
+          if (!prev) return null;
+          const idx = looks.findIndex((item) => item.id === prev.id);
+          return looks[(idx + 1) % looks.length];
+        });
+      } else if (event.key === 'ArrowLeft') {
+        setSelectedLook((prev) => {
+          if (!prev) return null;
+          const idx = looks.findIndex((item) => item.id === prev.id);
+          return looks[(idx - 1 + looks.length) % looks.length];
+        });
+      }
     };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -200,16 +282,46 @@ export default function Home() {
     };
   }, [selectedLook]);
 
+  function handleFilterChange(nextCategory: string) {
+    if (nextCategory === category) return;
+    if (looksGridRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      flipStateRef.current = Flip.getState(
+        looksGridRef.current.querySelectorAll('.look-card')
+      );
+    }
+    setCategory(nextCategory);
+  }
+
+  function smoothJump(id: string) {
+    setMenuOpen(false);
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      target.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
+    gsap.to(window, {
+      duration: 0.95,
+      scrollTo: { y: target, offsetY: 82 },
+      ease: 'power3.inOut',
+    });
+  }
+
   function book(service?: string) {
     if (service) setSelectedService(service);
     setSelectedLook(null);
-    setMenuOpen(false);
-    document.getElementById('reservas')?.scrollIntoView({
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
+    smoothJump('reservas');
+  }
+
+  function stepModalLook(delta: number) {
+    setSelectedLook((prev) => {
+      if (!prev) return null;
+      const idx = looks.findIndex((item) => item.id === prev.id);
+      return looks[(idx + delta + looks.length) % looks.length];
     });
   }
+
+  const activeServiceImage = serviceImages[featuredService.id] ?? serviceImages.combo;
 
   return (
     <div ref={root} className="site-root">
@@ -220,7 +332,14 @@ export default function Home() {
 
       <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
         <div className="container header-inner">
-          <a href="#inicio" aria-label="NÓRDEN, inicio" onClick={() => setMenuOpen(false)}>
+          <a
+            href="#inicio"
+            aria-label="NÓRDEN, inicio"
+            onClick={(e) => {
+              e.preventDefault();
+              smoothJump('inicio');
+            }}
+          >
             <Brand />
           </a>
 
@@ -234,7 +353,10 @@ export default function Home() {
                 key={item.href}
                 href={item.href}
                 className={activeSection === item.id ? 'is-active' : undefined}
-                onClick={() => setMenuOpen(false)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothJump(item.id);
+                }}
               >
                 {item.label}
               </a>
@@ -242,7 +364,10 @@ export default function Home() {
             <a
               href="#asesor"
               className={`nav-ai${activeSection === 'asesor' ? ' is-active' : ''}`}
-              onClick={() => setMenuOpen(false)}
+              onClick={(e) => {
+                e.preventDefault();
+                smoothJump('asesor');
+              }}
             >
               <Icon name="spark" size={14} />
               Asesor IA
@@ -250,7 +375,10 @@ export default function Home() {
             <a
               className="mobile-booking"
               href="#reservas"
-              onClick={() => setMenuOpen(false)}
+              onClick={(e) => {
+                e.preventDefault();
+                book();
+              }}
             >
               Reservar mi visita
               <Icon name="arrow" size={16} />
@@ -262,6 +390,7 @@ export default function Home() {
               type="button"
               className="button button-ice header-booking"
               aria-label="Reserva tu visita"
+              data-magnetic
               onClick={() => book()}
             >
               <span className="booking-label">Reserva tu visita</span>
@@ -285,27 +414,23 @@ export default function Home() {
       <main id="contenido">
         <section className="hero" id="inicio" aria-labelledby="hero-title">
           <div className="hero-grid-bg" aria-hidden="true" />
+          <div className="hero-grain" aria-hidden="true" />
           <div className="hero-aura" aria-hidden="true" />
+          <div className="hero-aura-secondary" aria-hidden="true" />
 
           <div className="container hero-grid">
             <div className="hero-copy">
               <div className="hero-badge" data-hero>
                 <span className="status-dot" aria-hidden="true" />
-                <span>NÓRDEN · BARBERÍA CONTEMPORÁNEA</span>
+                <span data-scramble="NÓRDEN · 55°N · BARBERÍA CONTEMPORÁNEA">
+                  NÓRDEN · 55°N · BARBERÍA CONTEMPORÁNEA
+                </span>
               </div>
 
               <h1 id="hero-title" data-hero-title>
-                <span className="title-line">
-                  <span>Tu estilo.</span>
-                </span>
-                <span className="title-line">
-                  <span>
-                    Tu <em>norte.</em>
-                    <span className="title-star" aria-hidden="true">
-                      <Icon name="compass" size={44} />
-                    </span>
-                  </span>
-                </span>
+                Tu estilo.
+                <br />
+                Tu <em>norte.</em>
               </h1>
 
               <p className="hero-description" data-hero>
@@ -314,17 +439,28 @@ export default function Home() {
               </p>
 
               <div className="hero-ctas" data-hero>
-                <button type="button" className="button button-ice" onClick={() => book()}>
+                <button
+                  type="button"
+                  className="button button-ice"
+                  data-magnetic
+                  data-cursor="RESERVAR"
+                  onClick={() => book()}
+                >
                   <span>Reserva tu visita</span>
                   <Icon name="diagonal" size={17} />
                 </button>
-                <a className="text-link hero-secondary-link" href="#servicios">
-                  Explora el menú
-                  <Icon name="arrow" size={17} />
-                </a>
+                <button
+                  type="button"
+                  className="button button-ghost"
+                  data-magnetic
+                  onClick={() => smoothJump('asesor')}
+                >
+                  <Icon name="spark" size={16} />
+                  <span>Probar Asesor IA</span>
+                </button>
               </div>
 
-              <div className="hero-craft-bar" data-hero>
+              <div className="hero-craft-bar" data-hero data-spotlight>
                 {craftHighlights.map((item) => (
                   <div className="craft-cell" key={item.code}>
                     <span className="craft-code">
@@ -337,13 +473,13 @@ export default function Home() {
             </div>
 
             <div className="hero-visual">
-              <div className="hero-frame">
+              <div className="hero-frame" data-tilt>
                 <span className="frame-tick tick-tl" aria-hidden="true" />
                 <span className="frame-tick tick-tr" aria-hidden="true" />
                 <span className="frame-tick tick-bl" aria-hidden="true" />
                 <span className="frame-tick tick-br" aria-hidden="true" />
 
-                <div className="hero-photo" data-hero-photo>
+                <div className="hero-photo" data-hero-photo data-cursor="RESERVAR">
                   <Image
                     src="/images/hero-editorial.webp"
                     alt="Barbero realizando un acabado de precisión a tijera y peine en NÓRDEN Barber Studio"
@@ -368,6 +504,7 @@ export default function Home() {
                   <button
                     type="button"
                     className="photo-cross"
+                    data-magnetic
                     onClick={() => book('Corte Ejecutivo')}
                     aria-label="Reservar Corte Ejecutivo"
                   >
@@ -375,7 +512,13 @@ export default function Home() {
                   </button>
                 </div>
 
-                <a href="#estilos" className="hero-floating-card" data-float>
+                <button
+                  type="button"
+                  className="hero-floating-card"
+                  data-float
+                  data-cursor="VER LOOK"
+                  onClick={() => setSelectedLook(looks[0])}
+                >
                   <span className="floating-thumb">
                     <Image
                       src="/images/low-fade.webp"
@@ -389,9 +532,9 @@ export default function Home() {
                     <strong>Low skin fade</strong>
                   </span>
                   <span className="floating-arrow" aria-hidden="true">
-                    <Icon name="diagonal" size={16} />
+                    <Icon name="expand" size={15} />
                   </span>
-                </a>
+                </button>
               </div>
               <span className="photo-index">N 01 / ARCHIVO EDITORIAL DEL ESTUDIO</span>
             </div>
@@ -399,32 +542,52 @@ export default function Home() {
 
           <div className="container hero-bottom">
             <span>UNA VERSIÓN MÁS TUYA.</span>
-            <a href="#servicios" className="scroll-cue">
+            <button
+              type="button"
+              className="scroll-cue"
+              onClick={() => smoothJump('servicios')}
+            >
               SIGUE EXPLORANDO
               <Icon name="arrow" size={15} style={{ transform: 'rotate(90deg)' }} />
-            </a>
+            </button>
             <span>PRECISIÓN / CARÁCTER / CUIDADO</span>
           </div>
         </section>
 
-        <div className="manifesto-strip" aria-label="Filosofía NÓRDEN">
-          <div className="marquee-track">
-            {[0, 1].map((dup) => (
-              <div className="marquee-group" key={dup} aria-hidden={dup === 1}>
-                {marqueeItems.map((item) => (
-                  <span className="marquee-item" key={`${dup}-${item}`}>
-                    <span>{item}</span>
-                    <Icon name="spark" size={14} />
-                  </span>
-                ))}
-              </div>
-            ))}
+        <div className="dual-marquee" aria-label="Filosofía y especialidades NÓRDEN">
+          <div className="manifesto-strip strip-ice">
+            <div className="marquee-track marquee-track-forward">
+              {[0, 1].map((dup) => (
+                <div className="marquee-group" key={dup} aria-hidden={dup === 1}>
+                  {marqueeTop.map((item) => (
+                    <span className="marquee-item" key={`${dup}-${item}`}>
+                      <span>{item}</span>
+                      <Icon name="spark" size={13} />
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="manifesto-strip strip-navy">
+            <div className="marquee-track marquee-track-reverse">
+              {[0, 1].map((dup) => (
+                <div className="marquee-group" key={dup} aria-hidden={dup === 1}>
+                  {marqueeBottom.map((item) => (
+                    <span className="marquee-item" key={`${dup}-${item}`}>
+                      <span>{item}</span>
+                      <Icon name="north" size={12} />
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
         <section className="section services-section" id="servicios" aria-labelledby="services-title">
           <div className="container">
-            <div className="section-heading" data-reveal>
+            <div className="section-heading" data-aos="fade-up">
               <div>
                 <span className="eyebrow">
                   <span className="eyebrow-dot" aria-hidden="true" />
@@ -439,26 +602,36 @@ export default function Home() {
                 </h2>
               </div>
               <p>
-                De un retoque preciso a un ritual completo de toalla caliente. Elige tu servicio y
-                del resto nos ocupamos en la silla.
+                De un retoque preciso a un ritual completo de toalla caliente. Pasa el cursor sobre
+                cada servicio para previsualizar el estilo y elegir tu momento.
               </p>
             </div>
 
             <div className="services-grid">
-              <div className="service-feature" data-reveal>
-                <Image
-                  src="/images/ritual-towel.webp"
-                  alt="Ritual de toalla caliente y cuidado de barba en un estudio de barbería contemporáneo"
-                  fill
-                  sizes="(max-width: 760px) 100vw, 38vw"
-                  className="service-feature-img"
-                />
+              <div className="service-feature" data-aos="fade-right">
+                <div className="service-showcase-media">
+                  {Object.entries(serviceImages).map(([key, img]) => {
+                    const isVisible = activeServiceImage.src === img.src &&
+                      (key === featuredService.id ||
+                        (featuredService.id === 'facial' && key === 'combo'));
+                    return (
+                      <Image
+                        key={key}
+                        src={img.src}
+                        alt={img.alt}
+                        fill
+                        sizes="(max-width: 760px) 100vw, 38vw"
+                        className={`service-layer-img${isVisible ? ' is-visible' : ''}`}
+                      />
+                    );
+                  })}
+                </div>
                 <div className="photo-shade photo-shade-strong" />
                 <div className="feature-top-pill">
                   <Icon name="clock" size={14} />
                   <span>{featuredService.duracion}</span>
                 </div>
-                <div className="feature-glass-hud">
+                <div className="feature-glass-hud" data-spotlight>
                   <span className="eyebrow">
                     {featuredService.categoria.toUpperCase()} · {featuredService.precio}
                   </span>
@@ -467,6 +640,7 @@ export default function Home() {
                   <button
                     className="feature-cta"
                     type="button"
+                    data-magnetic
                     onClick={() => book(featuredService.nombre)}
                   >
                     <span>Elegir este servicio</span>
@@ -475,7 +649,7 @@ export default function Home() {
                 </div>
               </div>
 
-              <div className="services-list" data-reveal>
+              <div className="services-list">
                 {SERVICIOS.map((service, index) => {
                   const isActive = hoveredServiceIndex === index;
                   return (
@@ -483,6 +657,9 @@ export default function Home() {
                       type="button"
                       className={`service-row${isActive ? ' is-highlighted' : ''}`}
                       key={service.id}
+                      data-aos="fade-up"
+                      data-aos-delay={index * 65}
+                      data-cursor="ELEGIR"
                       onMouseEnter={() => setHoveredServiceIndex(index)}
                       onFocus={() => setHoveredServiceIndex(index)}
                       onClick={() => book(service.nombre)}
@@ -514,7 +691,7 @@ export default function Home() {
                     </button>
                   );
                 })}
-                <p className="catalog-note">
+                <p className="catalog-note" data-aos="fade-up">
                   Duraciones orientativas. Ajustamos cada paso según tu textura y el cambio que
                   busques.
                 </p>
@@ -529,7 +706,7 @@ export default function Home() {
           aria-labelledby="experience-title"
         >
           <div className="container experience-grid">
-            <div className="experience-copy" data-reveal>
+            <div className="experience-copy" data-aos="fade-up">
               <span className="eyebrow">
                 <span className="eyebrow-dot" aria-hidden="true" />
                 02 / LA EXPERIENCIA NÓRDEN
@@ -543,18 +720,36 @@ export default function Home() {
                 Un espacio arquitectónico, luminoso y sereno para desconectar del ruido y afinar
                 cada detalle. Porque el mejor estilo se siente natural también fuera del estudio.
               </p>
-              <a className="text-link experience-link" href="#reservas">
-                Regálate ese momento
-                <Icon name="diagonal" size={17} />
-              </a>
 
-              <div className="experience-signature">
-                <span className="signature-seal" aria-hidden="true">
-                  <Icon name="north" size={28} />
-                </span>
+              <div className="experience-manifesto-card" data-spotlight>
+                <div className="manifesto-compass" data-draw-svg>
+                  <svg
+                    className="experience-compass-spin"
+                    width="48"
+                    height="48"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z" />
+                    <path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z" />
+                  </svg>
+                </div>
                 <div>
                   <strong>OFICIO EN LAS MANOS.</strong>
                   <span>INTENCIÓN EN CADA DETALLE.</span>
+                  <button
+                    type="button"
+                    className="manifesto-action"
+                    onClick={() => book()}
+                  >
+                    Regálate ese momento
+                    <Icon name="diagonal" size={15} />
+                  </button>
                 </div>
               </div>
             </div>
@@ -565,8 +760,15 @@ export default function Home() {
               </div>
 
               <div className="experience-steps">
-                {experienceSteps.map((step) => (
-                  <article className="experience-step" key={step.number} data-step-card>
+                {experienceSteps.map((step, index) => (
+                  <article
+                    className="experience-step"
+                    key={step.number}
+                    data-step-card
+                    data-spotlight
+                    data-aos="fade-left"
+                    data-aos-delay={index * 110}
+                  >
                     <div className="step-header">
                       <span className="step-index">{step.number}</span>
                       <span className="step-label">{step.label}</span>
@@ -582,7 +784,7 @@ export default function Home() {
 
         <section className="section lookbook-section" id="estilos" aria-labelledby="looks-title">
           <div className="container">
-            <div className="section-heading" data-reveal>
+            <div className="section-heading" data-aos="fade-up">
               <div>
                 <span className="eyebrow">
                   <span className="eyebrow-dot" aria-hidden="true" />
@@ -599,7 +801,7 @@ export default function Home() {
               <div className="lookbook-intro">
                 <p>
                   Degradados limpios, textura orgánica y líneas definidas. Toca cualquier fotografía
-                  para ver los detalles o reservar ese estilo.
+                  para inspeccionar el acabado o reservar ese estilo.
                 </p>
                 <div className="filter-tabs" role="group" aria-label="Filtrar referencias de estilo">
                   {categories.map((item) => (
@@ -607,7 +809,7 @@ export default function Home() {
                       type="button"
                       aria-pressed={category === item}
                       key={item}
-                      onClick={() => setCategory(item)}
+                      onClick={() => handleFilterChange(item)}
                     >
                       {item}
                       <span>
@@ -621,12 +823,23 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="looks-grid">
-              {filteredLooks.map((look) => {
-                const indexLabel = String(looks.indexOf(look) + 1).padStart(2, '0');
+            <div className="looks-grid" ref={looksGridRef} data-aos="fade-up">
+              {looks.map((look, idx) => {
+                const indexLabel = String(idx + 1).padStart(2, '0');
+                const isVisible = category === 'Todos' || look.category === category;
                 return (
-                  <article className="look-card" key={look.id} data-look-card>
-                    <div className="look-photo">
+                  <article
+                    className={`look-card${isVisible ? '' : ' is-filtered-out'}`}
+                    key={look.id}
+                    aria-hidden={!isVisible}
+                    data-tilt
+                    data-spotlight
+                  >
+                    <div
+                      className="look-photo"
+                      data-cursor="VER LOOK"
+                      onClick={() => setSelectedLook(look)}
+                    >
                       <Image
                         src={look.image}
                         alt={look.alt}
@@ -637,7 +850,11 @@ export default function Home() {
                       <button
                         type="button"
                         className="look-select"
-                        onClick={() => setSelectedLook(look)}
+                        tabIndex={isVisible ? 0 : -1}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedLook(look);
+                        }}
                         aria-label={`Ampliar referencia de ${look.title}`}
                       >
                         <Icon name="expand" size={18} />
@@ -653,6 +870,7 @@ export default function Home() {
                       <button
                         type="button"
                         className="look-book"
+                        tabIndex={isVisible ? 0 : -1}
                         onClick={() => book(look.service)}
                       >
                         <span>Quiero este estilo</span>
@@ -664,7 +882,7 @@ export default function Home() {
               })}
             </div>
 
-            <p className="lookbook-note">
+            <p className="lookbook-note" data-aos="fade-up">
               <Icon name="spark" size={15} />
               <span>
                 Fotografías editoriales de referencia. Adaptamos cada corte a tu remolino, densidad
@@ -675,9 +893,10 @@ export default function Home() {
         </section>
 
         <section className="advisor-section" id="asesor" aria-labelledby="advisor-title">
+          <div className="hero-grain" aria-hidden="true" />
           <div className="advisor-rings" aria-hidden="true" />
           <div className="container advisor-grid">
-            <div className="advisor-copy" data-reveal>
+            <div className="advisor-copy" data-aos="fade-right">
               <span className="eyebrow">
                 <Icon name="spark" size={15} />
                 04 / UNA IDEA ANTES DE LA SILLA
@@ -694,19 +913,19 @@ export default function Home() {
                 estilo IA y llega a tu cita con claridad.
               </p>
               <ul className="advisor-benefits">
-                <li>
+                <li data-aos="fade-up" data-aos-delay="80">
                   <span className="benefit-check">
                     <Icon name="check" size={14} />
                   </span>
                   <span>Recomendaciones según tu textura y rutina diaria</span>
                 </li>
-                <li>
+                <li data-aos="fade-up" data-aos-delay="140">
                   <span className="benefit-check">
                     <Icon name="check" size={14} />
                   </span>
                   <span>Guía directa sobre nuestros servicios del menú</span>
                 </li>
-                <li>
+                <li data-aos="fade-up" data-aos-delay="200">
                   <span className="benefit-check">
                     <Icon name="check" size={14} />
                   </span>
@@ -717,7 +936,7 @@ export default function Home() {
                 Tu barbero da el toque final en persona. El asesor orienta pero no confirma citas.
               </span>
             </div>
-            <div data-reveal>
+            <div data-aos="fade-left" data-aos-delay="100">
               <StyleAdvisor />
             </div>
           </div>
@@ -725,7 +944,7 @@ export default function Home() {
 
         <section className="section care-section" id="cuidado" aria-labelledby="care-title">
           <div className="container">
-            <div className="section-heading" data-reveal>
+            <div className="section-heading" data-aos="fade-up">
               <div>
                 <span className="eyebrow">
                   <span className="eyebrow-dot" aria-hidden="true" />
@@ -743,8 +962,14 @@ export default function Home() {
             </div>
 
             <div className="care-grid">
-              {careTips.map((tip) => (
-                <article className="care-card" key={tip.number} data-stagger-card>
+              {careTips.map((tip, index) => (
+                <article
+                  className="care-card"
+                  key={tip.number}
+                  data-spotlight
+                  data-aos="fade-up"
+                  data-aos-delay={index * 110}
+                >
                   <span className="care-ghost-num" aria-hidden="true">
                     {tip.number}
                   </span>
@@ -768,7 +993,7 @@ export default function Home() {
 
         <section className="faq-section" id="preguntas" aria-labelledby="faq-title">
           <div className="container faq-grid">
-            <div className="faq-intro" data-reveal>
+            <div className="faq-intro" data-aos="fade-right">
               <span className="eyebrow">
                 <span className="eyebrow-dot" aria-hidden="true" />
                 06 / TODO CLARO
@@ -784,7 +1009,7 @@ export default function Home() {
               </span>
             </div>
 
-            <div className="faq-list" data-reveal>
+            <div className="faq-list" data-aos="fade-up">
               {PREGUNTAS.map((item, index) => {
                 const isOpen = openFaq === index;
                 const panelId = `faq-panel-${index}`;
@@ -817,8 +1042,9 @@ export default function Home() {
 
         <section className="booking-section" id="reservas" aria-labelledby="booking-title">
           <div className="booking-grid-bg" aria-hidden="true" />
+          <div className="hero-grain" aria-hidden="true" />
           <div className="container booking-grid">
-            <div className="booking-copy" data-reveal>
+            <div className="booking-copy" data-aos="fade-right">
               <span className="eyebrow">07 / UN MOMENTO PARA TI</span>
               <h2 id="booking-title">
                 Nos vemos
@@ -831,15 +1057,15 @@ export default function Home() {
               </p>
 
               <div className="booking-promises">
-                <span>
+                <span data-spotlight>
                   <Icon name="calendar" size={18} />
                   Solicita tu horario online en menos de un minuto
                 </span>
-                <span>
+                <span data-spotlight>
                   <Icon name="scissors" size={18} />
                   Consulta personalizada antes de cada corte
                 </span>
-                <span>
+                <span data-spotlight>
                   <Icon name="check" size={18} />
                   Confirmación directa por parte del estudio
                 </span>
@@ -855,7 +1081,7 @@ export default function Home() {
               <Brand compact />
             </div>
 
-            <div className="booking-card" data-reveal>
+            <div className="booking-card" data-aos="fade-left" data-aos-delay="100">
               <BookingForm
                 selectedService={selectedService}
                 onServiceChange={setSelectedService}
@@ -868,27 +1094,71 @@ export default function Home() {
       <footer className="site-footer">
         <div className="container">
           <div className="footer-top">
-            <a href="#inicio" aria-label="NÓRDEN, volver al inicio">
+            <a
+              href="#inicio"
+              aria-label="NÓRDEN, volver al inicio"
+              onClick={(e) => {
+                e.preventDefault();
+                smoothJump('inicio');
+              }}
+            >
               <Brand />
             </a>
             <p>
               Buen estilo. <em>Sin complicaciones.</em>
             </p>
-            <a className="back-top" href="#inicio">
+            <button
+              type="button"
+              className="back-top"
+              data-magnetic
+              onClick={() => smoothJump('inicio')}
+            >
               <span>Vuelve al norte</span>
               <span className="back-top-icon" aria-hidden="true">
                 <Icon name="arrow" size={16} style={{ transform: 'rotate(-90deg)' }} />
               </span>
-            </a>
+            </button>
           </div>
 
           <div className="footer-bottom">
             <span>NÓRDEN BARBER STUDIO</span>
             <nav aria-label="Enlaces del pie de página">
-              <a href="#servicios">Servicios</a>
-              <a href="#estilos">Estilos</a>
-              <a href="#asesor">Asesor IA</a>
-              <a href="#preguntas">Preguntas frecuentes</a>
+              <a
+                href="#servicios"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothJump('servicios');
+                }}
+              >
+                Servicios
+              </a>
+              <a
+                href="#estilos"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothJump('estilos');
+                }}
+              >
+                Estilos
+              </a>
+              <a
+                href="#asesor"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothJump('asesor');
+                }}
+              >
+                Asesor IA
+              </a>
+              <a
+                href="#preguntas"
+                onClick={(e) => {
+                  e.preventDefault();
+                  smoothJump('preguntas');
+                }}
+              >
+                Preguntas frecuentes
+              </a>
             </nav>
             <span>HECHO CON INTENCIÓN.</span>
           </div>
@@ -918,16 +1188,35 @@ export default function Home() {
             </button>
             <div className="look-modal-media">
               <Image
+                key={selectedLook.id}
                 src={selectedLook.image}
                 alt={selectedLook.alt}
                 fill
                 sizes="(max-width: 760px) 100vw, 480px"
               />
+              <div className="look-modal-nav">
+                <button
+                  type="button"
+                  aria-label="Estilo anterior"
+                  onClick={() => stepModalLook(-1)}
+                >
+                  <Icon name="chevronLeft" size={18} />
+                </button>
+                <span>
+                  {String(looks.findIndex((i) => i.id === selectedLook.id) + 1).padStart(2, '0')} /{' '}
+                  {String(looks.length).padStart(2, '0')}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Estilo siguiente"
+                  onClick={() => stepModalLook(1)}
+                >
+                  <Icon name="chevronRight" size={18} />
+                </button>
+              </div>
             </div>
             <div className="look-modal-body">
-              <span className="eyebrow">
-                THE STYLE COLLECTION · {selectedLook.tag}
-              </span>
+              <span className="eyebrow">THE STYLE COLLECTION · {selectedLook.tag}</span>
               <h3 id="look-modal-title">{selectedLook.title}</h3>
               <p className="look-modal-desc">{selectedLook.description}</p>
               <div className="look-modal-meta">

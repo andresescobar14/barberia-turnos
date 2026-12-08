@@ -1,8 +1,14 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
+import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
+import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+import { ScrollToPlugin } from 'gsap/ScrollToPlugin';
+import AOS from 'aos';
+import 'aos/dist/aos.css';
 
 export function ScrollEffects({
   scope,
@@ -11,105 +17,201 @@ export function ScrollEffects({
   scope: RefObject<HTMLDivElement | null>;
   refreshKey: string;
 }) {
-  const progress = useRef<HTMLDivElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const curtainRef = useRef<HTMLDivElement>(null);
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const cursorLabelRef = useRef<HTMLSpanElement>(null);
+  const [scrollPercent, setScrollPercent] = useState(0);
+  const [showDock, setShowDock] = useState(false);
 
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
+    gsap.registerPlugin(
+      ScrollTrigger,
+      SplitText,
+      ScrambleTextPlugin,
+      DrawSVGPlugin,
+      ScrollToPlugin
+    );
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    // 1. Initialize AOS for directional entrance choreography (harmonious with GSAP)
+    AOS.init({
+      duration: 780,
+      easing: 'ease-out-cubic',
+      once: true,
+      offset: 64,
+      disable: reducedMotion,
+    });
+
+    // Scroll progress telemetry for the floating studio dock
+    const updateTelemetry = () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
+      setScrollPercent(Math.round(ratio * 100));
+      setShowDock(scrollTop > 420);
+    };
+    updateTelemetry();
+    window.addEventListener('scroll', updateTelemetry, { passive: true });
+
+    const cleanups: Array<() => void> = [];
     const media = gsap.matchMedia();
 
     media.add('(prefers-reduced-motion: no-preference)', () => {
       const element = scope.current;
       if (!element) return;
 
-      // 1. Hero kinetic masked entrance choreography
+      // 2. Signature Editorial Curtain Reveal + SplitText + ScrambleText Hero Entrance
+      const titleEl = element.querySelector('[data-hero-title]');
+      let split: SplitText | null = null;
+      if (titleEl) {
+        split = new SplitText(titleEl, {
+          type: 'lines,words',
+          linesClass: 'split-line',
+        });
+      }
+
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+      if (curtainRef.current) {
+        heroTl
+          .fromTo(
+            curtainRef.current.querySelector('.curtain-compass path'),
+            { drawSVG: '0%' },
+            { drawSVG: '100%', duration: 0.45, ease: 'power2.inOut' },
+            0
+          )
+          .to(
+            curtainRef.current,
+            {
+              yPercent: -102,
+              duration: 0.72,
+              ease: 'expo.inOut',
+              onComplete: () => {
+                if (curtainRef.current) curtainRef.current.style.display = 'none';
+              },
+            },
+            0.36
+          );
+      }
+
+      const heroStart = curtainRef.current ? 0.62 : 0.08;
+
+      if (split?.words?.length) {
+        heroTl.fromTo(
+          split.words,
+          { yPercent: 112, opacity: 0, rotateZ: 1.8 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            rotateZ: 0,
+            duration: 0.92,
+            stagger: 0.085,
+            ease: 'power4.out',
+            clearProps: 'transform,opacity',
+          },
+          heroStart
+        );
+      }
+
+      const scrambleTarget = element.querySelector('[data-scramble]');
+      if (scrambleTarget) {
+        const finalText = scrambleTarget.getAttribute('data-scramble') || scrambleTarget.textContent || '';
+        heroTl.to(
+          scrambleTarget,
+          {
+            duration: 1.05,
+            scrambleText: {
+              text: finalText,
+              chars: '0123456789NORDEN°·/',
+              revealDelay: 0.15,
+              speed: 0.55,
+            },
+          },
+          heroStart + 0.05
+        );
+      }
 
       heroTl
         .fromTo(
-          '.title-line > span',
-          { yPercent: 108, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.95, stagger: 0.14, clearProps: 'transform,opacity' },
-          0.08
-        )
-        .fromTo(
           '[data-hero]',
-          { y: 26, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.85, stagger: 0.1, clearProps: 'transform,opacity' },
-          0.2
+          { y: 24, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.8, stagger: 0.09, clearProps: 'transform,opacity' },
+          heroStart + 0.18
         )
         .fromTo(
           '[data-hero-photo]',
-          { clipPath: 'inset(10% 0% 0% 0% round 26px)', opacity: 0, scale: 1.04 },
+          { clipPath: 'inset(12% 0% 0% 0% round 24px)', opacity: 0, scale: 1.06 },
           {
-            clipPath: 'inset(0% 0% 0% 0% round 26px)',
+            clipPath: 'inset(0% 0% 0% 0% round 24px)',
             opacity: 1,
             scale: 1,
             duration: 1.15,
             ease: 'expo.out',
             clearProps: 'clipPath,transform,opacity',
           },
-          0.12
+          heroStart + 0.06
         )
         .fromTo(
           '[data-float]',
-          { y: 28, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.85, clearProps: 'transform,opacity' },
-          0.55
+          { y: 30, opacity: 0, scale: 0.94 },
+          { y: 0, opacity: 1, scale: 1, duration: 0.85, ease: 'back.out(1.4)', clearProps: 'transform,opacity' },
+          heroStart + 0.48
         );
 
-      // 2. Smooth scroll-reveal for major sections
-      element.querySelectorAll('[data-reveal]').forEach((target) => {
-        if (target.getBoundingClientRect().top < window.innerHeight * 0.92) return;
+      // 3. DrawSVG animation for architectural compass emblems on scroll
+      element.querySelectorAll<SVGPathElement>('[data-draw-svg] path').forEach((path) => {
         gsap.fromTo(
-          target,
-          { autoAlpha: 0, y: 38 },
+          path,
+          { drawSVG: '0%' },
           {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.85,
-            ease: 'power3.out',
-            clearProps: 'opacity,visibility,transform',
-            scrollTrigger: { trigger: target, start: 'top 90%', once: true },
+            drawSVG: '100%',
+            duration: 1.2,
+            ease: 'power2.inOut',
+            scrollTrigger: {
+              trigger: path.closest('[data-draw-svg]'),
+              start: 'top 86%',
+              once: true,
+            },
           }
         );
       });
 
-      // 3. Staggered reveal for experience steps and care cards
-      const stepCards = element.querySelectorAll('[data-step-card]');
-      if (stepCards.length) {
-        gsap.fromTo(
-          stepCards,
-          { autoAlpha: 0, x: 28 },
-          {
-            autoAlpha: 1,
-            x: 0,
-            duration: 0.75,
-            stagger: 0.14,
-            ease: 'power3.out',
-            clearProps: 'opacity,visibility,transform',
-            scrollTrigger: { trigger: '.experience-timeline', start: 'top 84%', once: true },
-          }
-        );
-      }
+      // 4. Scrubbed multi-layer parallax & architectural motion
+      gsap.to('.hero-image', {
+        yPercent: 8,
+        scale: 1.09,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.8 },
+      });
 
-      const careCards = element.querySelectorAll('[data-stagger-card]');
-      if (careCards.length) {
-        gsap.fromTo(
-          careCards,
-          { autoAlpha: 0, y: 34 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.8,
-            stagger: 0.12,
-            ease: 'power3.out',
-            clearProps: 'opacity,visibility,transform',
-            scrollTrigger: { trigger: '.care-grid', start: 'top 86%', once: true },
-          }
-        );
-      }
+      gsap.to('[data-float]', {
+        y: -26,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.9 },
+      });
 
-      // 4. Scrubbed blueprint progress line in Experience timeline
+      gsap.to('.hero-aura', {
+        yPercent: 22,
+        scale: 1.15,
+        ease: 'none',
+        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 },
+      });
+
+      gsap.to('.experience-compass-spin', {
+        rotation: 135,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.experience-section',
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: 0.9,
+        },
+      });
+
+      // Experience timeline vertical rail + active node lighting
       const timelineProgress = element.querySelector('[data-timeline-progress]');
       if (timelineProgress) {
         gsap.fromTo(
@@ -122,32 +224,28 @@ export function ScrollEffects({
               trigger: '.experience-timeline',
               start: 'top 72%',
               end: 'bottom 68%',
-              scrub: 0.6,
+              scrub: 0.55,
             },
           }
         );
       }
 
-      // 5. Subtle multi-layer editorial parallax
-      gsap.to('.hero-image', {
-        yPercent: 7,
-        scale: 1.07,
-        ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.8 },
+      element.querySelectorAll('[data-step-card]').forEach((card) => {
+        ScrollTrigger.create({
+          trigger: card,
+          start: 'top 68%',
+          end: 'bottom 35%',
+          toggleClass: 'is-step-active',
+        });
       });
 
-      gsap.to('[data-float]', {
-        y: -18,
-        ease: 'none',
-        scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.9 },
-      });
-
+      // Services editorial image internal parallax
       gsap.fromTo(
-        '.service-feature-img',
-        { yPercent: -5, scale: 1.1 },
+        '.service-showcase-media',
+        { yPercent: -5, scale: 1.08 },
         {
           yPercent: 5,
-          scale: 1.1,
+          scale: 1.08,
           ease: 'none',
           scrollTrigger: {
             trigger: '.service-feature',
@@ -158,23 +256,181 @@ export function ScrollEffects({
         }
       );
 
-      // 6. Top reading progress rail
-      if (progress.current) {
+      // Scroll-velocity reactive dual marquee ribbons
+      const marqueeForward = element.querySelector('.marquee-track-forward');
+      const marqueeReverse = element.querySelector('.marquee-track-reverse');
+      let forwardTween: gsap.core.Tween | null = null;
+      let reverseTween: gsap.core.Tween | null = null;
+
+      if (marqueeForward) {
+        forwardTween = gsap.to(marqueeForward, {
+          xPercent: -50,
+          repeat: -1,
+          duration: 30,
+          ease: 'none',
+        });
+      }
+      if (marqueeReverse) {
+        reverseTween = gsap.fromTo(
+          marqueeReverse,
+          { xPercent: -50 },
+          { xPercent: 0, repeat: -1, duration: 34, ease: 'none' }
+        );
+      }
+
+      if (forwardTween || reverseTween) {
+        ScrollTrigger.create({
+          onUpdate: (self) => {
+            const boost = Math.min(4.2, 1 + Math.abs(self.getVelocity()) / 650);
+            if (forwardTween) {
+              gsap.to(forwardTween, { timeScale: boost, duration: 0.25, overwrite: true });
+              gsap.to(forwardTween, { timeScale: 1, duration: 1.1, delay: 0.15, overwrite: 'auto' });
+            }
+            if (reverseTween) {
+              gsap.to(reverseTween, { timeScale: boost, duration: 0.25, overwrite: true });
+              gsap.to(reverseTween, { timeScale: 1, duration: 1.1, delay: 0.15, overwrite: 'auto' });
+            }
+          },
+        });
+      }
+
+      // Colossal footer wordmark subtle architectural rise
+      const wordmark = element.querySelector('.footer-wordmark');
+      if (wordmark) {
         gsap.fromTo(
-          progress.current,
-          { scaleX: 0 },
+          wordmark,
+          { y: 44, opacity: 0.25 },
           {
-            scaleX: 1,
+            y: 0,
+            opacity: 1,
             ease: 'none',
-            scrollTrigger: { trigger: element, start: 'top top', end: 'bottom bottom', scrub: 0.2 },
+            scrollTrigger: {
+              trigger: '.site-footer',
+              start: 'top 92%',
+              end: 'bottom bottom',
+              scrub: 0.7,
+            },
           }
         );
       }
 
-      // Keep ScrollTrigger measurements accurate after fonts & dynamic content resize
+      // Top reading progress bar
+      if (progressRef.current) {
+        gsap.fromTo(
+          progressRef.current,
+          { scaleX: 0 },
+          {
+            scaleX: 1,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: element,
+              start: 'top top',
+              end: 'bottom bottom',
+              scrub: 0.2,
+            },
+          }
+        );
+      }
+
+      // 5. Desktop fine-pointer interactions: Magnetic buttons, 3D tilt, Pointer spotlight, Custom Cursor Lens
+      if (finePointer) {
+        // Magnetic pull via GSAP quickTo
+        element.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((node) => {
+          const xTo = gsap.quickTo(node, 'x', { duration: 0.45, ease: 'power3.out' });
+          const yTo = gsap.quickTo(node, 'y', { duration: 0.45, ease: 'power3.out' });
+          const onMove = (e: MouseEvent) => {
+            const rect = node.getBoundingClientRect();
+            const dx = e.clientX - (rect.left + rect.width / 2);
+            const dy = e.clientY - (rect.top + rect.height / 2);
+            xTo(dx * 0.18);
+            yTo(dy * 0.22);
+          };
+          const onLeave = () => {
+            xTo(0);
+            yTo(0);
+          };
+          node.addEventListener('mousemove', onMove);
+          node.addEventListener('mouseleave', onLeave);
+          cleanups.push(() => {
+            node.removeEventListener('mousemove', onMove);
+            node.removeEventListener('mouseleave', onLeave);
+          });
+        });
+
+        // Subtle 3D tilt cards
+        element.querySelectorAll<HTMLElement>('[data-tilt]').forEach((card) => {
+          const rxTo = gsap.quickTo(card, 'rotationX', { duration: 0.5, ease: 'power3.out' });
+          const ryTo = gsap.quickTo(card, 'rotationY', { duration: 0.5, ease: 'power3.out' });
+          const onMove = (e: MouseEvent) => {
+            const rect = card.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width - 0.5;
+            const py = (e.clientY - rect.top) / rect.height - 0.5;
+            rxTo(-py * 5.5);
+            ryTo(px * 5.5);
+          };
+          const onLeave = () => {
+            rxTo(0);
+            ryTo(0);
+          };
+          card.addEventListener('mousemove', onMove);
+          card.addEventListener('mouseleave', onLeave);
+          cleanups.push(() => {
+            card.removeEventListener('mousemove', onMove);
+            card.removeEventListener('mouseleave', onLeave);
+          });
+        });
+
+        // Radial pointer spotlight tracking (--mx, --my)
+        element.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((surface) => {
+          const onMove = (e: MouseEvent) => {
+            const rect = surface.getBoundingClientRect();
+            surface.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+            surface.style.setProperty('--my', `${e.clientY - rect.top}px`);
+          };
+          surface.addEventListener('mousemove', onMove);
+          cleanups.push(() => surface.removeEventListener('mousemove', onMove));
+        });
+
+        // Precision Cursor Lens
+        const cursor = cursorRef.current;
+        const label = cursorLabelRef.current;
+        if (cursor && label) {
+          const xTo = gsap.quickTo(cursor, 'x', { duration: 0.24, ease: 'power3.out' });
+          const yTo = gsap.quickTo(cursor, 'y', { duration: 0.24, ease: 'power3.out' });
+
+          const onPointerMove = (e: MouseEvent) => {
+            cursor.classList.add('is-visible');
+            xTo(e.clientX);
+            yTo(e.clientY);
+
+            const target = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-cursor]');
+            if (target) {
+              const text = target.getAttribute('data-cursor') || '';
+              if (label.textContent !== text) label.textContent = text;
+              cursor.classList.add('is-expanded');
+            } else {
+              cursor.classList.remove('is-expanded');
+            }
+          };
+          const onPointerLeave = () => {
+            cursor.classList.remove('is-visible', 'is-expanded');
+          };
+
+          window.addEventListener('mousemove', onPointerMove, { passive: true });
+          document.addEventListener('mouseleave', onPointerLeave);
+          cleanups.push(() => {
+            window.removeEventListener('mousemove', onPointerMove);
+            document.removeEventListener('mouseleave', onPointerLeave);
+          });
+        }
+      }
+
+      // Keep ScrollTrigger & AOS synced after fonts/resizes
       let active = true;
       const refresh = () => {
-        if (active) ScrollTrigger.refresh(true);
+        if (!active) return;
+        ScrollTrigger.refresh(true);
+        AOS.refresh();
       };
       void document.fonts.ready.then(refresh);
       const resizeObserver = new ResizeObserver(refresh);
@@ -183,16 +439,89 @@ export function ScrollEffects({
       return () => {
         active = false;
         resizeObserver.disconnect();
+        split?.revert();
+        cleanups.forEach((fn) => fn());
       };
     }, scope);
 
-    return () => media.revert();
+    return () => {
+      window.removeEventListener('scroll', updateTelemetry);
+      media.revert();
+    };
   }, [scope]);
 
   useEffect(() => {
-    const id = window.setTimeout(() => ScrollTrigger.refresh(true), 120);
+    const id = window.setTimeout(() => {
+      ScrollTrigger.refresh(true);
+      AOS.refresh();
+    }, 140);
     return () => window.clearTimeout(id);
   }, [refreshKey]);
 
-  return <div className="scroll-progress" ref={progress} aria-hidden="true" />;
+  function scrollToSection(id: string) {
+    const target = document.getElementById(id);
+    if (!target) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      target.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
+    gsap.to(window, {
+      duration: 1,
+      scrollTo: { y: target, offsetY: 82 },
+      ease: 'power3.inOut',
+    });
+  }
+
+  return (
+    <>
+      <div className="scroll-progress" ref={progressRef} aria-hidden="true" />
+
+      <div className="intro-curtain" ref={curtainRef} aria-hidden="true">
+        <div className="curtain-inner">
+          <svg
+            className="curtain-compass"
+            width="42"
+            height="42"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m12 3 8 18-8-5-8 5 8-18Zm0 0v13" />
+          </svg>
+          <span>NÓRDEN · BARBER STUDIO</span>
+        </div>
+      </div>
+
+      <div className="cursor-lens" ref={cursorRef} aria-hidden="true">
+        <span ref={cursorLabelRef} />
+      </div>
+
+      <aside
+        className={`floating-dock${showDock ? ' is-visible' : ''}`}
+        aria-label="Accesos rápidos"
+      >
+        <span className="dock-progress" aria-label={`Progreso de lectura ${scrollPercent}%`}>
+          {String(scrollPercent).padStart(2, '0')}%
+        </span>
+        <span className="dock-divider" aria-hidden="true" />
+        <button
+          type="button"
+          className="dock-link"
+          onClick={() => scrollToSection('asesor')}
+        >
+          Asesor IA
+        </button>
+        <button
+          type="button"
+          className="dock-cta"
+          onClick={() => scrollToSection('reservas')}
+        >
+          Reservar
+        </button>
+      </aside>
+    </>
+  );
 }
