@@ -13,12 +13,52 @@ const paths = {
   scissors: 'm8 8 12 12M8 16 20 4M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm0 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   calendar: 'M8 3v4m8-4v4M4 10h16M5 5h14a1 1 0 0 1 1 1v14H4V6a1 1 0 0 1 1-1Zm3 9h2m4 0h2m-8 3h2',
   north: 'm12 3 8 18-8-5-8 5 8-18Zm0 0v13',
+  expand: 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7',
+  compass: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm3.8 6.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z',
 } as const;
 
-export function Icon({ name, size = 20, style }: { name: keyof typeof paths; size?: number; style?: CSSProperties }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={style}><path d={paths[name]} /></svg>;
+export type IconName = keyof typeof paths;
+
+export function Icon({
+  name,
+  size = 20,
+  style,
+  className,
+}: {
+  name: IconName;
+  size?: number;
+  style?: CSSProperties;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      style={style}
+      className={className}
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
 }
 
 export function Brand({ compact = false }: { compact?: boolean }) {
-  return <span className={`brand${compact ? ' brand-compact' : ''}`}><span className="brand-mark"><Icon name="north" size={29} /></span><span className="brand-type">NÓRDEN<span>BARBER STUDIO</span></span></span>;
+  return (
+    <span className={`brand${compact ? ' brand-compact' : ''}`}>
+      <span className="brand-mark">
+        <Icon name="north" size={compact ? 19 : 25} />
+      </span>
+      <span className="brand-type">
+        NÓRDEN
+        <span>BARBER STUDIO</span>
+      </span>
+    </span>
+  );
 }

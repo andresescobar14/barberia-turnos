@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Space_Grotesk, Geist_Mono } from "next/font/google";
+import { Manrope, Space_Grotesk, Instrument_Serif, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -12,6 +12,13 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
 });
 
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-editorial",
+  weight: "400",
+  style: ["normal", "italic"],
+  subsets: ["latin"],
+});
+
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
@@ -20,7 +27,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "NÓRDEN Barber Studio | Tu estilo. Tu norte.",
   description:
-    "Cortes con carácter, cuidado de barba y rituales de barbería. Encuentra tu próximo look con NÓRDEN y solicita tu visita online.",
+    "Barbería contemporánea de precisión. Cortes con carácter, cuidado de barba, rituales de toalla caliente y asesoría de estilo IA. Solicita tu visita online.",
   applicationName: "NÓRDEN Barber Studio",
   robots: { index: false, follow: false },
 };
@@ -29,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${manrope.variable} ${spaceGrotesk.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
