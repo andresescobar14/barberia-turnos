@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Manrope, Space_Grotesk, Instrument_Serif, Geist_Mono } from "next/font/google";
+import { Manrope, Space_Grotesk, Instrument_Serif, Syne, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -16,6 +16,12 @@ const instrumentSerif = Instrument_Serif({
   variable: "--font-editorial",
   weight: "400",
   style: ["normal", "italic"],
+  subsets: ["latin"],
+});
+
+const syne = Syne({
+  variable: "--font-brand",
+  weight: ["600", "700", "800"],
   subsets: ["latin"],
 });
 
@@ -36,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${manrope.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${manrope.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable} ${syne.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

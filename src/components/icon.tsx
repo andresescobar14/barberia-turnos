@@ -52,14 +52,41 @@ export function Icon({
 }
 
 export function Brand({ compact = false }: { compact?: boolean }) {
+  const iconSize = compact ? 22 : 28;
   return (
     <span className={`brand${compact ? ' brand-compact' : ''}`}>
-      <span className="brand-mark">
-        <Icon name="north" size={compact ? 19 : 24} />
+      <span className="brand-mark" aria-hidden="true">
+        <svg
+          width={iconSize}
+          height={iconSize}
+          viewBox="0 0 32 32"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M16 3L27 16L16 29L5 16L16 3Z"
+            stroke="currentColor"
+            strokeWidth="1.15"
+            strokeOpacity="0.45"
+          />
+          <path
+            d="M16 5.5L21.5 22.5L16 18.2L10.5 22.5L16 5.5Z"
+            fill="currentColor"
+            fillOpacity="0.16"
+            stroke="currentColor"
+            strokeWidth="1.45"
+            strokeLinejoin="round"
+          />
+          <path d="M16 5.5V18.2" stroke="currentColor" strokeWidth="1.25" />
+          <circle cx="16" cy="18.2" r="1.4" fill="currentColor" />
+        </svg>
       </span>
       <span className="brand-type">
-        NÓRDEN
-        <span>BARBER STUDIO</span>
+        <span className="brand-wordmark">NÓRDEN</span>
+        <span className="brand-sub">
+          <span className="brand-sub-rule" aria-hidden="true" />
+          BARBER STUDIO
+        </span>
       </span>
     </span>
   );
