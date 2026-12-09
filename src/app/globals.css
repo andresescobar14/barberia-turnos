@@ -137,9 +137,22 @@ h3 em,
   place-items: center;
   color: var(--ice-200);
   pointer-events: none;
+  overflow: hidden;
+}
+
+.curtain-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(147, 196, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(147, 196, 255, 0.045) 1px, transparent 1px);
+  background-size: 72px 72px;
+  pointer-events: none;
 }
 
 .curtain-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -150,11 +163,34 @@ h3 em,
   color: var(--ice-300);
 }
 
-.curtain-inner span {
+.curtain-brand {
   font-family: var(--font-geist-mono), monospace;
   font-size: 11px;
   letter-spacing: 0.28em;
-  color: rgba(199, 225, 255, 0.82);
+  color: rgba(199, 225, 255, 0.88);
+}
+
+.curtain-bar {
+  width: 170px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(147, 196, 255, 0.18);
+  overflow: hidden;
+}
+
+.curtain-bar-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cobalt-500), var(--ice-300), var(--white));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.curtain-percent {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--ice-300);
 }
 
 .scroll-progress {
@@ -590,7 +626,7 @@ h2 em {
 }
 
 .site-header.is-scrolled {
-  background: rgba(5, 14, 28, 0.97);
+  background: rgba(5, 14, 28, 0.99);
   border-bottom-color: rgba(147, 196, 255, 0.22);
   box-shadow: 0 14px 38px rgba(3, 9, 20, 0.36);
 }
@@ -3404,21 +3440,5 @@ h1 em {
 @media (hover: none), (pointer: coarse) {
   .cursor-lens {
     display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intro-curtain,
-  .scroll-progress,
-  .cursor-lens {
-    display: none !important;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
   }
 }

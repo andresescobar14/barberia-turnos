@@ -231,7 +231,6 @@ export default function Home() {
     if (!flipStateRef.current) return;
     const state = flipStateRef.current;
     flipStateRef.current = null;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     Flip.from(state, {
       duration: 0.55,
@@ -284,7 +283,7 @@ export default function Home() {
 
   function handleFilterChange(nextCategory: string) {
     if (nextCategory === category) return;
-    if (looksGridRef.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (looksGridRef.current) {
       flipStateRef.current = Flip.getState(
         looksGridRef.current.querySelectorAll('.look-card')
       );
@@ -296,10 +295,6 @@ export default function Home() {
     setMenuOpen(false);
     const target = document.getElementById(id);
     if (!target) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      target.scrollIntoView({ behavior: 'instant' });
-      return;
-    }
     gsap.to(window, {
       duration: 0.95,
       scrollTo: { y: target, offsetY: 82 },

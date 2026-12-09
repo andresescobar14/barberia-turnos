@@ -19,6 +19,7 @@ export function ScrollEffects({
 }) {
   const progressRef = useRef<HTMLDivElement>(null);
   const curtainRef = useRef<HTMLDivElement>(null);
+  const curtainPercentRef = useRef<HTMLSpanElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
   const cursorLabelRef = useRef<HTMLSpanElement>(null);
   const [scrollPercent, setScrollPercent] = useState(0);
@@ -33,16 +34,15 @@ export function ScrollEffects({
       ScrollToPlugin
     );
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-    // 1. Initialize AOS for directional entrance choreography (harmonious with GSAP)
+    // 1. Initialize AOS across both desktop and mobile so Windows OS animation toggles don't disable site animations
     AOS.init({
       duration: 780,
       easing: 'ease-out-cubic',
       once: true,
       offset: 64,
-      disable: reducedMotion,
+      disable: false,
     });
 
     // Scroll progress telemetry for the floating studio dock
@@ -57,15 +57,15 @@ export function ScrollEffects({
     window.addEventListener('scroll', updateTelemetry, { passive: true });
 
     const cleanups: Array<() => void> = [];
-    const media = gsap.matchMedia();
+    let split: SplitText | null = null;
+    let failsafeTimer: number | undefined;
 
-    media.add('(prefers-reduced-motion: no-preference)', () => {
+    const ctx = gsap.context(() => {
       const element = scope.current;
       if (!element) return;
 
-      // 2. Signature Editorial Curtain Reveal + SplitText + ScrambleText Hero Entrance
+      // 2. Signature 1-Second Editorial Preloader + SplitText + ScrambleText Hero Entrance
       const titleEl = element.querySelector('[data-hero-title]');
-      let split: SplitText | null = null;
       if (titleEl) {
         split = new SplitText(titleEl, {
           type: 'lines,words',
@@ -76,28 +76,65 @@ export function ScrollEffects({
       const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
 
       if (curtainRef.current) {
-        heroTl
-          .fromTo(
-            curtainRef.current.querySelector('.curtain-compass path'),
+        const curtain = curtainRef.current;
+        const barFill = curtain.querySelector('.curtain-bar-fill');
+        const compassPath = curtain.querySelector('.curtain-compass path');
+        const counter = { value: 0 };
+
+        // Failsafe ensures the intro curtain never gets stuck
+        failsafeTimer = window.setTimeout(() => {
+          curtain.style.display = 'none';
+        }, 2600);
+
+        if (compassPath) {
+          heroTl.fromTo(
+            compassPath,
             { drawSVG: '0%' },
-            { drawSVG: '100%', duration: 0.45, ease: 'power2.inOut' },
+            { drawSVG: '100%', duration: 0.7, ease: 'power2.inOut' },
             0
-          )
-          .to(
-            curtainRef.current,
-            {
-              yPercent: -102,
-              duration: 0.72,
-              ease: 'expo.inOut',
-              onComplete: () => {
-                if (curtainRef.current) curtainRef.current.style.display = 'none';
-              },
-            },
-            0.36
           );
+        }
+
+        if (barFill) {
+          heroTl.fromTo(
+            barFill,
+            { scaleX: 0 },
+            { scaleX: 1, duration: 0.85, ease: 'power2.inOut' },
+            0.05
+          );
+        }
+
+        heroTl.to(
+          counter,
+          {
+            value: 100,
+            duration: 0.85,
+            ease: 'power2.inOut',
+            onUpdate: () => {
+              if (curtainPercentRef.current) {
+                curtainPercentRef.current.textContent = `${String(Math.round(counter.value)).padStart(2, '0')}%`;
+              }
+            },
+          },
+          0.05
+        );
+
+        heroTl.to(
+          curtain,
+          {
+            yPercent: -104,
+            duration: 0.72,
+            ease: 'expo.inOut',
+            onComplete: () => {
+              curtain.style.display = 'none';
+              if (failsafeTimer) window.clearTimeout(failsafeTimer);
+            },
+          },
+          0.92
+        );
       }
 
-      const heroStart = curtainRef.current ? 0.62 : 0.08;
+      const heroStart = curtainRef.current ? 1.18 : 0.08;
 
       if (split?.words?.length) {
         heroTl.fromTo(
@@ -118,7 +155,8 @@ export function ScrollEffects({
 
       const scrambleTarget = element.querySelector('[data-scramble]');
       if (scrambleTarget) {
-        const finalText = scrambleTarget.getAttribute('data-scramble') || scrambleTarget.textContent || '';
+        const finalText =
+          scrambleTarget.getAttribute('data-scramble') || scrambleTarget.textContent || '';
         heroTl.to(
           scrambleTarget,
           {
@@ -157,7 +195,14 @@ export function ScrollEffects({
         .fromTo(
           '[data-float]',
           { y: 30, opacity: 0, scale: 0.94 },
-          { y: 0, opacity: 1, scale: 1, duration: 0.85, ease: 'back.out(1.4)', clearProps: 'transform,opacity' },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.85,
+            ease: 'back.out(1.4)',
+            clearProps: 'transform,opacity',
+          },
           heroStart + 0.48
         );
 
@@ -334,7 +379,6 @@ export function ScrollEffects({
 
       // 5. Desktop fine-pointer interactions: Magnetic buttons, 3D tilt, Pointer spotlight, Custom Cursor Lens
       if (finePointer) {
-        // Magnetic pull via GSAP quickTo
         element.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((node) => {
           const xTo = gsap.quickTo(node, 'x', { duration: 0.45, ease: 'power3.out' });
           const yTo = gsap.quickTo(node, 'y', { duration: 0.45, ease: 'power3.out' });
@@ -357,7 +401,6 @@ export function ScrollEffects({
           });
         });
 
-        // Subtle 3D tilt cards
         element.querySelectorAll<HTMLElement>('[data-tilt]').forEach((card) => {
           const rxTo = gsap.quickTo(card, 'rotationX', { duration: 0.5, ease: 'power3.out' });
           const ryTo = gsap.quickTo(card, 'rotationY', { duration: 0.5, ease: 'power3.out' });
@@ -380,7 +423,6 @@ export function ScrollEffects({
           });
         });
 
-        // Radial pointer spotlight tracking (--mx, --my)
         element.querySelectorAll<HTMLElement>('[data-spotlight]').forEach((surface) => {
           const onMove = (e: MouseEvent) => {
             const rect = surface.getBoundingClientRect();
@@ -391,7 +433,6 @@ export function ScrollEffects({
           cleanups.push(() => surface.removeEventListener('mousemove', onMove));
         });
 
-        // Precision Cursor Lens
         const cursor = cursorRef.current;
         const label = cursorLabelRef.current;
         if (cursor && label) {
@@ -435,18 +476,18 @@ export function ScrollEffects({
       void document.fonts.ready.then(refresh);
       const resizeObserver = new ResizeObserver(refresh);
       resizeObserver.observe(element);
-
-      return () => {
+      cleanups.push(() => {
         active = false;
         resizeObserver.disconnect();
-        split?.revert();
-        cleanups.forEach((fn) => fn());
-      };
+      });
     }, scope);
 
     return () => {
       window.removeEventListener('scroll', updateTelemetry);
-      media.revert();
+      if (failsafeTimer) window.clearTimeout(failsafeTimer);
+      split?.revert();
+      cleanups.forEach((fn) => fn());
+      ctx.revert();
     };
   }, [scope]);
 
@@ -461,10 +502,6 @@ export function ScrollEffects({
   function scrollToSection(id: string) {
     const target = document.getElementById(id);
     if (!target) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      target.scrollIntoView({ behavior: 'instant' });
-      return;
-    }
     gsap.to(window, {
       duration: 1,
       scrollTo: { y: target, offsetY: 82 },
@@ -477,21 +514,28 @@ export function ScrollEffects({
       <div className="scroll-progress" ref={progressRef} aria-hidden="true" />
 
       <div className="intro-curtain" ref={curtainRef} aria-hidden="true">
+        <div className="curtain-grid" />
         <div className="curtain-inner">
           <svg
             className="curtain-compass"
-            width="42"
-            height="42"
+            width="48"
+            height="48"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            strokeWidth="1.4"
+            strokeWidth="1.35"
             strokeLinecap="round"
             strokeLinejoin="round"
           >
             <path d="m12 3 8 18-8-5-8 5 8-18Zm0 0v13" />
           </svg>
-          <span>NÓRDEN · BARBER STUDIO</span>
+          <span className="curtain-brand">NÓRDEN · BARBER STUDIO</span>
+          <div className="curtain-bar">
+            <div className="curtain-bar-fill" />
+          </div>
+          <span className="curtain-percent" ref={curtainPercentRef}>
+            00%
+          </span>
         </div>
       </div>
 
